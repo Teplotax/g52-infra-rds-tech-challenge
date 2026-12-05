@@ -1,0 +1,32 @@
+name: "Deploy manual"
+
+run-name: "${{ inputs.destroy == 'true' && 'Destroy' || 'Deploy' }} ${{ inputs.environment }} ${{ inputs.id }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        options: [dev, hom, prod]
+        required: true
+      destroy:
+        type: choice
+        options: ["false", "true"]
+        required: true
+      id:
+        description: Identificador opcional, aparece no nome da execução
+        type: string
+        default: ""
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy ${{ inputs.environment }}
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: ${{ inputs.environment }}
+      destroy: ${{ inputs.destroy }}
+    secrets: inherit

@@ -26,7 +26,7 @@ O domínio é transacional e fortemente relacionado:
 | Licença / custo | Open source, sem licença | Open source | Licença paga (no RDS, cobrada por hora) |
 | Constraints (`CHECK`, FKs, índices parciais) | Completo | `CHECK` só a partir da 8.0.16, sem índice parcial | Completo |
 | Funções de janela (tempo médio por status) | Sim | Sim (8.0+) | Sim |
-| Paridade com o ambiente local | Mesma imagem `postgres:16` no `docker-compose` | — | Imagem pesada, licença de dev |
+| Paridade com o ambiente local | Mesma imagem `postgres:16` no `docker-compose` | Não se aplica | Imagem pesada, licença de dev |
 | Suporte no stack (Hibernate, Flyway, driver JDBC) | Nativo | Nativo | Nativo |
 
 O projeto já usava PostgreSQL desde a Fase 2 (container no `docker-compose` e pod no Kubernetes). Manter o mesmo motor evita reescrever migrations e deixa o ambiente local idêntico ao da nuvem.
@@ -186,21 +186,21 @@ erDiagram
 
 **Cadastro**
 
-- **clientes → veiculo (1:N).** Um cliente pode ter vários veículos, e cada veículo pertence a um cliente. O endereço do cliente é um objeto de valor (`@Embedded`), guardado em colunas da própria tabela `clientes`, porque não tem identidade nem é compartilhado.
-- **marca → modelo (1:N)** e **modelo → veiculo (1:N).** Marca e modelo são tabelas de referência (seed) para padronizar os veículos e permitir a compatibilidade de peças.
+- **clientes e veiculo (1:N).** Um cliente pode ter vários veículos, e cada veículo pertence a um cliente. O endereço do cliente é um objeto de valor (`@Embedded`), guardado em colunas da própria tabela `clientes`, porque não tem identidade nem é compartilhado.
+- **marca e modelo (1:N)** e **modelo e veiculo (1:N).** Marca e modelo são tabelas de referência (seed) para padronizar os veículos e permitir a compatibilidade de peças.
 
 **Catálogo**
 
 - **produtos.** Peças e insumos ficam na mesma tabela (herança *single table*), diferenciados por `tipo_produto`. Os dois compartilham SKU, EAN, preço e o controle de estoque em duas camadas: `estoque` (real) e `estoque_reservado` (comprometido com OS em andamento).
-- **produtos ↔ modelo (N:N via `aplicacao_produtos`).** Indica em quais modelos e em que faixa de anos (`ano_inicio`..`ano_fim`) uma peça é aplicável, e em que quantidade. É uma associativa com atributos próprios, por isso tem `id` e não usa chave composta.
-- **servicos → servico_insumos / servico_tipo_pecas (1:N).** É a "receita" do serviço: quais *tipos* de insumo e de peça ele consome. Ela é genérica, e a peça concreta só é escolhida na OS, conforme o modelo do veículo.
+- **produtos e modelo (N:N via `aplicacao_produtos`).** Indica em quais modelos e em que faixa de anos (`ano_inicio`..`ano_fim`) uma peça é aplicável, e em que quantidade. É uma associativa com atributos próprios, por isso tem `id` e não usa chave composta.
+- **servicos e servico_insumos / servico_tipo_pecas (1:N).** É a "receita" do serviço: quais *tipos* de insumo e de peça ele consome. Ela é genérica, e a peça concreta só é escolhida na OS, conforme o modelo do veículo.
 
 **Ordem de serviço**
 
-- **clientes → ordens_de_servico** e **veiculo → ordens_de_servico (1:N).** Toda OS é aberta para um cliente e um veículo (FKs `NOT NULL`).
-- **ordens_de_servico → status_changes (1:N).** É o histórico append-only das transições de status. Cada mudança grava uma linha com `created_at`, o que permite calcular o tempo gasto em cada etapa (diagnóstico, execução, finalização) sem perder o histórico ao atualizar `ordens_de_servico.status`.
-- **ordens_de_servico → servico_os (1:N)** e **servicos → servico_os (1:N).** Esta é a instância de um serviço do catálogo dentro de uma OS. O `tipo` indica a origem do serviço: desejado pelo cliente, necessário segundo o diagnóstico, ou adicional. O `aprovado` guarda a decisão do cliente no orçamento. Os preços são copiados no momento do orçamento (snapshot), para que uma mudança de preço no catálogo não altere OS já orçadas.
-- **servico_os → peca_os / insumo_os (1:N)** e **produtos → peca_os / insumo_os (1:N).** São os produtos concretos usados em cada serviço da OS. O `reservado` indica se o item já está abatido em `produtos.estoque_reservado`. Quando falta estoque na aprovação, o item fica não reservado e a OS vai para `AGUARDANDO_AQUISICAO`.
+- **clientes e ordens_de_servico** e **veiculo e ordens_de_servico (1:N).** Toda OS é aberta para um cliente e um veículo (FKs `NOT NULL`).
+- **ordens_de_servico e status_changes (1:N).** É o histórico append-only das transições de status. Cada mudança grava uma linha com `created_at`, o que permite calcular o tempo gasto em cada etapa (diagnóstico, execução, finalização) sem perder o histórico ao atualizar `ordens_de_servico.status`.
+- **ordens_de_servico e servico_os (1:N)** e **servicos e servico_os (1:N).** Esta é a instância de um serviço do catálogo dentro de uma OS. O `tipo` indica a origem do serviço: desejado pelo cliente, necessário segundo o diagnóstico, ou adicional. O `aprovado` guarda a decisão do cliente no orçamento. Os preços são copiados no momento do orçamento (snapshot), para que uma mudança de preço no catálogo não altere OS já orçadas.
+- **servico_os e peca_os / insumo_os (1:N)** e **produtos e peca_os / insumo_os (1:N).** São os produtos concretos usados em cada serviço da OS. O `reservado` indica se o item já está abatido em `produtos.estoque_reservado`. Quando falta estoque na aprovação, o item fica não reservado e a OS vai para `AGUARDANDO_AQUISICAO`.
 
 ## Ajustes no modelo (V3)
 
