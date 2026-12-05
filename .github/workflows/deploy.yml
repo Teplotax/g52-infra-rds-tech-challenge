@@ -10,6 +10,10 @@ on:
       ref:
         type: string
         default: ""
+      # vazio segue o arquivo do ambiente; "true" ou "false" força
+      destroy:
+        type: string
+        default: ""
       plan_only:
         type: boolean
         default: false
@@ -52,6 +56,7 @@ jobs:
         run: |
           NAME=$(grep -E '^db_identifier\s*=' $TFVARS | awk -F '=' '{gsub(/[" ]/, "", $2); print $2}')
           DESTROY=$(grep -E '^destroy\s*=' $TFVARS | awk -F '=' '{gsub(/[[:space:]]/, "", $2); print $2}')
+          [ -n "${{ inputs.destroy }}" ] && DESTROY="${{ inputs.destroy }}"
           echo "NAME=$NAME" >> $GITHUB_OUTPUT
           echo "DESTROY=$DESTROY" >> $GITHUB_OUTPUT
           echo "ENV=${{ inputs.environment }} NAME=$NAME DESTROY=$DESTROY"
