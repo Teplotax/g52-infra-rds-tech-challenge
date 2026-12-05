@@ -129,10 +129,10 @@ A autenticação na AWS é via OIDC com o role `github-actions-terraform-dev`.
 | Ambiente | Branch | Quando sobe | `destroy` padrão | Configuração |
 |---|---|---|---|---|
 | **dev** | `develop` | Push em `develop` | `true` (sobe só quando precisa) | `infra/inventories/dev` (`g52-rds-tech-challenge-dev`) |
-| **hom** | `release/*` | Merge do PR `develop` → `release/*` | `false` (fica no ar) | `infra/inventories/hom` (`g52-rds-tech-challenge-hom`) |
-| **prod** | `main` | Merge do PR `release/*` → `main` | `true` (ligado só para demonstração) | `infra/inventories/prod` (`g52-rds-tech-challenge-prod`) |
+| **hom** | `release/*` | Merge do PR `develop` para `release/*` | `false` (fica no ar) | `infra/inventories/hom` (`g52-rds-tech-challenge-hom`) |
+| **prod** | `main` | Merge do PR `release/*` para `main` | `true` (ligado só para demonstração) | `infra/inventories/prod` (`g52-rds-tech-challenge-prod`) |
 
-O deploy fica no workflow reutilizável `deploy.yml`, chamado pelos três gatilhos com o ambiente como parâmetro. Cada ambiente usa o ambiente de mesmo nome no GitHub (`Settings → Environments`), com a variável `AWS_ACCOUNT_ID`. O state do Terraform fica no bucket `g52-terraform-state-dev-<account>`, na chave `<ambiente>/...`.
+O deploy fica no workflow reutilizável `deploy.yml`, chamado pelos três gatilhos com o ambiente como parâmetro. Cada ambiente usa o ambiente de mesmo nome no GitHub (`Settings -> Environments`), com a variável `AWS_ACCOUNT_ID`. O state do Terraform fica no bucket `g52-terraform-state-dev-<account>`, na chave `<ambiente>/...`.
 
 A branch `main` é protegida: não aceita push direto, e o merge só acontece por Pull Request.
 
